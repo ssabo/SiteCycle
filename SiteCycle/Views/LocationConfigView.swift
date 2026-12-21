@@ -9,6 +9,7 @@ private struct ZoneGroup: Identifiable {
 }
 
 struct LocationConfigView: View {
+    @State private var saveFailed = false
     @Environment(\.modelContext) private var modelContext
     @Environment(PhoneConnectivityManager.self) private var connectivityManager
     @Query(sort: \Location.sortOrder) private var allLocations: [Location]
@@ -37,7 +38,8 @@ struct LocationConfigView: View {
                     zone: group.zone,
                     isCustom: group.isCustom,
                     locations: group.locations,
-                    enabledLocationCount: enabledLocationCount
+                    enabledLocationCount: enabledLocationCount,
+                    saveFailed: $saveFailed
                 )
                 .accessibilityIdentifier("locationConfig.row.\(group.zone)")
             }
@@ -51,6 +53,7 @@ struct LocationConfigView: View {
             }
             .accessibilityIdentifier("locationConfig.addCustomZone")
         }
+        .saveFailureAlert(isPresented: $saveFailed)
         .navigationTitle("Manage Locations")
         .toolbar {
             EditButton()
@@ -63,74 +66,86 @@ struct LocationConfigView: View {
         }
     }
 
-    private func addCustomZone(bodyPart: String, subArea: String?, hasLaterality: Bool) {
-        let maxSortOrder = allLocations.map(\.sortOrder).max() ?? -1
+    private func addCustomZone(bodyPart: String, subArea: String?, hasLaterality: Bool) -> Bool {
+        guard modelContext.saveEdit({
+            let maxSortOrder = allLocations.map(\.sortOrder).max() ?? -1
 
-        if hasLaterality {
-            let left = Location(
-                bodyPart: bodyPart,
-                subArea: subArea,
-                side: "left",
-                isEnabled: true,
-                isCustom: true,
-                sortOrder: maxSortOrder + 1
-            )
-            let right = Location(
-                bodyPart: bodyPart,
-                subArea: subArea,
-                side: "right",
-                isEnabled: true,
-                isCustom: true,
-                sortOrder: maxSortOrder + 2
-            )
-            modelContext.insert(left)
-            modelContext.insert(right)
-        } else {
-            let location = Location(
-                bodyPart: bodyPart,
-                subArea: subArea,
-                side: nil,
-                isEnabled: true,
-                isCustom: true,
-                sortOrder: maxSortOrder + 1
-            )
-            modelContext.insert(location)
+            if hasLaterality {
+                let left = Location(
+                    bodyPart: bodyPart,
+                    subArea: subArea,
+                    side: "left",
+                    isEnabled: true,
+                    isCustom: true,
+                    sortOrder: maxSortOrder + 1
+                )
+                let right = Location(
+                    bodyPart: bodyPart,
+                    subArea: subArea,
+                    side: "right",
+                    isEnabled: true,
+                    isCustom: true,
+                    sortOrder: maxSortOrder + 2
+                )
+                modelContext.insert(left)
+                modelContext.insert(right)
+            } else {
+                let location = Location(
+                    bodyPart: bodyPart,
+                    subArea: subArea,
+                    side: nil,
+                    isEnabled: true,
+                    isCustom: true,
+                    sortOrder: maxSortOrder + 1
+                )
+                modelContext.insert(location)
+            }
+        }) else {
+            return false
         }
-        try? modelContext.save()
         connectivityManager.pushCurrentState()
+        return true
     }
 
     private func deleteZones(at offsets: IndexSet) {
-        let groups = zoneGroups
-        for index in offsets {
-            let group = groups[index]
-            guard group.isCustom else { continue }
+        guard modelContext.saveEdit({
+            let groups = zoneGroups
+            for index in offsets {
+                let group = groups[index]
+                guard group.isCustom else { continue }
 
-            let hasHistory = group.locations.contains { !$0.safeEntries.isEmpty }
-            for location in group.locations {
-                if hasHistory {
-                    location.isEnabled = false
-                } else {
-                    modelContext.delete(location)
+                let hasHistory = group.locations.contains { !$0.safeEntries.isEmpty }
+                for location in group.locations {
+                    if hasHistory {
+                        location.isEnabled = false
+                    } else {
+                        modelContext.delete(location)
+                    }
                 }
             }
+        }) else {
+            saveFailed = true
+            return
         }
-        try? modelContext.save()
         connectivityManager.pushCurrentState()
     }
 
     private func moveZones(from source: IndexSet, to destination: Int) {
-        var groups = zoneGroups
-        groups.move(fromOffsets: source, toOffset: destination)
+        guard modelContext.saveEdit({
+            var groups = zoneGroups
+            groups.move(fromOffsets: source, toOffset: destination)
 
-        var sortOrder = 0
-        for group in groups {
-            for location in group.locations {
-                location.sortOrder = sortOrder
-                sortOrder += 1
+            var sortOrder = 0
+            for group in groups {
+                for location in group.locations {
+                    location.sortOrder = sortOrder
+                    sortOrder += 1
+                }
             }
+        }) else {
+            saveFailed = true
+            return
         }
-        try? modelContext.save()
         connectivityManager.pushCurrentState()
     }
 }
@@ -142,6 +157,9 @@ private struct ZoneRow: View {
     let isCustom: Bool
     let locations: [Location]
     let enabledLocationCount: Int
+    @Binding var saveFailed: Bool
+    @Environment(\.modelContext) private var modelContext
+    @Environment(PhoneConnectivityManager.self) private var connectivityManager
 
     private var isEnabled: Bool {
         locations.contains { $0.isEnabled }
@@ -157,8 +175,14 @@ private struct ZoneRow: View {
             get: { isEnabled },
             set: { newValue in
                 if !newValue && isLastEnabled { return }
-                for location in locations {
-                    location.isEnabled = newValue
+                if modelContext.saveEdit({
+                    for location in locations {
+                        location.isEnabled = newValue
+                    }
+                }) {
+                    connectivityManager.pushCurrentState()
+                } else {
+                    saveFailed = true
                 }
             }
         )) {
@@ -190,11 +214,12 @@ private struct CustomZoneInput {
 }
 
 private struct AddCustomZoneSheet: View {
+    @State private var saveFailed = false
     @Environment(\.dismiss) private var dismiss
     @State private var bodyPart = ""
     @State private var qualifier = ""
     @State private var hasLaterality = true
-    let onSave: (CustomZoneInput) -> Void
+    let onSave: (CustomZoneInput) -> Bool
 
     var body: some View {
         NavigationStack {
@@ -214,6 +239,7 @@ private struct AddCustomZoneSheet: View {
                     }
                 }
             }
+            .saveFailureAlert(isPresented: $saveFailed)
             .navigationTitle("Add Custom Zone")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -229,7 +255,10 @@ private struct AddCustomZoneSheet: View {
                             subArea: trimmedQualifier.isEmpty ? nil : trimmedQualifier,
                             hasLaterality: hasLaterality
                         )
-                        onSave(input)
+                        guard onSave(input) else {
+                            saveFailed = true
+                            return
+                        }
                         dismiss()
                     }
                     .disabled(bodyPart.trimmingCharacters(in: .whitespaces).isEmpty)

@@ -78,9 +78,9 @@ final class HistoryViewModel {
         storeRevision += 1
     }
 
-    func deleteEntry(_ entry: SiteChangeEntry) {
-        modelContext.delete(entry)
-        try? modelContext.save()
+    @discardableResult
+    func deleteEntry(_ entry: SiteChangeEntry) -> Bool {
+        modelContext.saveEdit { modelContext.delete(entry) }
     }
 
     /// Applies the edits in one save. Returns false, changing nothing, if the
@@ -92,26 +92,28 @@ final class HistoryViewModel {
         location: Location?,
         startTime: Date?,
         endTime: Date?,
-        note: String?
+        note: String?,
+        problems: [SiteProblem]? = nil
     ) -> Bool {
         let isActive = endTime == nil && entry.endTime == nil
         guard keepsActiveSiteNewest(entry, startTime: startTime ?? entry.startTime, isActive: isActive) else {
             return false
         }
-        apply(to: entry, location: location, startTime: startTime, note: note)
-        if let endTime = endTime {
-            entry.endTime = endTime
+        return modelContext.saveEdit {
+            if let problems { entry.problems = problems }
+            apply(to: entry, location: location, startTime: startTime, note: note)
+            if let endTime = endTime {
+                entry.endTime = endTime
+            }
         }
-        try? modelContext.save()
-        return true
     }
 
     /// Replaces why the site was changed early; an empty array clears it.
-    func setProblems(_ entry: SiteChangeEntry, problems: [SiteProblem]) {
+    @discardableResult
+    func setProblems(_ entry: SiteChangeEntry, problems: [SiteProblem]) -> Bool {
         let current = Set(entry.safeProblems.map(\.id))
-        guard current != Set(problems.map(\.id)) else { return }
-        entry.problems = problems
-        try? modelContext.save()
+        guard current != Set(problems.map(\.id)) else { return true }
+        return modelContext.saveEdit { entry.problems = problems }
     }
 
     /// "One active site": only the newest entry may be open (review §2.7).
@@ -146,16 +148,18 @@ final class HistoryViewModel {
         _ entry: SiteChangeEntry,
         location: Location? = nil,
         startTime: Date? = nil,
-        note: String? = nil
+        note: String? = nil,
+        problems: [SiteProblem]? = nil
     ) -> Bool {
         guard keepsActiveSiteNewest(entry, startTime: startTime ?? entry.startTime, isActive: true) else {
             return false
         }
-        apply(to: entry, location: location, startTime: startTime, note: note)
-        entry.endTime = nil
-        SiteChangeEntry.closeSupersededActiveEntries(in: modelContext)
-        try? modelContext.save()
-        return true
+        return modelContext.saveEdit {
+            if let problems { entry.problems = problems }
+            apply(to: entry, location: location, startTime: startTime, note: note)
+            entry.endTime = nil
+            SiteChangeEntry.closeSupersededActiveEntries(in: modelContext)
+        }
     }
 
     func clearEndTime(_ entry: SiteChangeEntry) {

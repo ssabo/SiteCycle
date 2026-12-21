@@ -35,16 +35,18 @@ struct SiteSelectionSheet: View {
                     targetLocation: location,
                     previousEntry: viewModel?.activeSiteEntry,
                     onConfirm: { confirmation in
-                        viewModel?.logSiteChange(
+                        guard let viewModel else { return false }
+                        guard viewModel.logSiteChange(
                             location: location,
                             note: confirmation.newNote,
                             previousNote: confirmation.previousNote,
                             previousProblems: confirmation.previousProblems,
                             previousEntry: confirmation.previousEntry,
                             changeTime: confirmation.changeTime
-                        )
+                        ) else { return false }
                         connectivityManager.pushCurrentState()
                         dismiss()
+                        return true
                     }
                 )
             }

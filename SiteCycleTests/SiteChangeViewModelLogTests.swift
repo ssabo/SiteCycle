@@ -18,6 +18,34 @@ struct SiteChangeViewModelLogTests {
 
     // MARK: - Log Site Change
 
+    @Test func failedEditRollsBackOnlyThisChangeAndAllowsRetry() throws {
+        struct SaveFailure: Error {}
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let location = Location(bodyPart: "Abdomen", subArea: "Front", side: "left", sortOrder: 0)
+        context.insert(location)
+        let viewModel = SiteChangeViewModel(modelContext: context)
+        #expect(viewModel.logSiteChange(location: location, note: "Original"))
+        let descriptor = FetchDescriptor<SiteChangeEntry>()
+        let original = try #require(context.fetch(descriptor).first)
+        location.sortOrder = 3
+
+        let saved = context.saveEdit(commit: { _ in throw SaveFailure() }) {
+            original.endTime = Date()
+            original.note = "Changed"
+            context.insert(SiteChangeEntry(startTime: Date(), note: "Retry", location: location))
+        }
+
+        #expect(!saved)
+        #expect(!context.hasChanges)
+        #expect(location.sortOrder == 3)
+        #expect(original.endTime == nil)
+        #expect(original.note == "Original")
+        #expect(try context.fetchCount(descriptor) == 1)
+        #expect(viewModel.logSiteChange(location: location, note: "Retry"))
+        #expect(try context.fetchCount(descriptor) == 2)
+    }
+
     @Test func logSiteChangeCreatesNewEntry() throws {
         let container = try makeContainer()
         let context = ModelContext(container)

@@ -308,6 +308,7 @@ final class SiteChangeViewModel {
         }
     }
 
+    @discardableResult
     func logSiteChange(
         location: Location,
         note: String?,
@@ -315,42 +316,42 @@ final class SiteChangeViewModel {
         previousProblems: PreviousProblemsUpdate = .leaveUnchanged,
         previousEntry: SiteChangeEntry? = nil,
         changeTime: Date? = nil
-    ) {
-        // nil means "now" — the common case of logging the change as it happens.
-        // A past time backdates a change the user forgot to log.
-        let changeTime = changeTime ?? Date()
+    ) -> Bool {
+        modelContext.saveEdit {
+            // nil means "now" — the common case of logging the change as it happens.
+            // A past time backdates a change the user forgot to log.
+            let changeTime = changeTime ?? Date()
 
-        var activeEntry = SiteChangeEntry.fetchActive(in: modelContext)
-        if let previousEntry, removeChangesLoggedAfter(changeTime, whileShowing: previousEntry) {
-            activeEntry = previousEntry
+            var activeEntry = SiteChangeEntry.fetchActive(in: modelContext)
+            if let previousEntry, removeChangesLoggedAfter(changeTime, whileShowing: previousEntry) {
+                activeEntry = previousEntry
+            }
+
+            // Close the previous active entry. One that started after the change
+            // stays open, and the repair below ends the new entry where it began.
+            if let activeEntry, activeEntry.startTime <= changeTime {
+                activeEntry.endTime = changeTime
+            }
+
+            // The note and problems belong to the entry the user saw on the
+            // confirmation sheet (`previousEntry`). It can differ from the active
+            // one if a watch command logged a change while the sheet was open.
+            if let target = previousEntry ?? activeEntry {
+                applyPreviousSiteUpdates(to: target, note: previousNote, problems: previousProblems)
+            }
+
+            // Create the new entry
+            let newEntry = SiteChangeEntry(
+                startTime: changeTime,
+                note: (note?.isEmpty ?? true) ? nil : note,
+                location: location
+            )
+            modelContext.insert(newEntry)
+
+            // Any other open entries (from History, CSV or another device) are
+            // closed too, so only the newest site is active.
+            SiteChangeEntry.closeSupersededActiveEntries(in: modelContext)
         }
-
-        // Close the previous active entry. One that started after the change
-        // stays open, and the repair below ends the new entry where it began.
-        if let activeEntry, activeEntry.startTime <= changeTime {
-            activeEntry.endTime = changeTime
-        }
-
-        // The note and problems belong to the entry the user saw on the
-        // confirmation sheet (`previousEntry`). It can differ from the active
-        // one if a watch command logged a change while the sheet was open.
-        if let target = previousEntry ?? activeEntry {
-            applyPreviousSiteUpdates(to: target, note: previousNote, problems: previousProblems)
-        }
-
-        // Create the new entry
-        let newEntry = SiteChangeEntry(
-            startTime: changeTime,
-            note: (note?.isEmpty ?? true) ? nil : note,
-            location: location
-        )
-        modelContext.insert(newEntry)
-
-        // Any other open entries (from History, CSV or another device) are
-        // closed too, so only the newest site is active.
-        SiteChangeEntry.closeSupersededActiveEntries(in: modelContext)
-
-        try? modelContext.save()
     }
 }
 
@@ -379,5 +380,29 @@ extension SiteChangeViewModel {
             modelContext.delete(entry)
         }
         return true
+    }
+}
+
+extension ModelContext {
+    /// Flush unrelated pending work first so rollback only discards this edit.
+    /// Keep mutations synchronous so autosave can't split the operation.
+    func saveEdit(
+        commit: (ModelContext) throws -> Void = { try $0.save() },
+        _ edit: () -> Void
+    ) -> Bool {
+        do {
+            if hasChanges { try save() }
+        } catch {
+            return false
+        }
+
+        edit()
+        do {
+            try commit(self)
+            return true
+        } catch {
+            rollback()
+            return false
+        }
     }
 }

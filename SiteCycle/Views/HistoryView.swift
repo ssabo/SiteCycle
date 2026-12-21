@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct HistoryView: View {
+    @State private var saveFailed = false
     @Environment(\.modelContext) private var modelContext
     @Environment(PhoneConnectivityManager.self) private var connectivityManager
     @State private var viewModel: HistoryViewModel?
@@ -28,6 +29,7 @@ struct HistoryView: View {
                 ProgressView()
             }
         }
+        .saveFailureAlert(isPresented: $saveFailed)
         .navigationTitle("History")
         .onAppear {
             setupViewModel()
@@ -78,7 +80,10 @@ struct HistoryView: View {
             actions: {
                 Button("Delete", role: .destructive) {
                     if let entry = entryToDelete {
-                        viewModel.deleteEntry(entry)
+                        guard viewModel.deleteEntry(entry) else {
+                            saveFailed = true
+                            return
+                        }
                         connectivityManager.pushCurrentState()
                         entryToDelete = nil
                     }
