@@ -154,7 +154,7 @@ final class StoreMaintenanceCoordinator {
 
     /// Calls `handler` each time a CloudKit import succeeds, on the queue that
     /// posts it. The closure is created here, in a nonisolated function, so it
-    /// isn't main-actor isolated (see CLAUDE.md, "Compile gotchas").
+    /// isn't main-actor isolated (see AGENTS.md, "Compile gotchas").
     private nonisolated static func observeSuccessfulImports(
         _ handler: @escaping @Sendable () -> Void
     ) -> NSObjectProtocol {

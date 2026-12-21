@@ -1,6 +1,6 @@
 # Watch, connectivity and widgets
 
-This doc covers how the Apple Watch app, the watch complications and the iPhone widgets get their data. Rules are in [`CLAUDE.md`](../CLAUDE.md), especially rules 5–7. Known bugs, flagged below with **Known issue**, are listed in [`reviews/2026-11-12-adversarial-review.md`](reviews/2026-11-12-adversarial-review.md) §2.5, §2.6 and §3.
+This doc covers how the Apple Watch app, the watch complications and the iPhone widgets get their data. Rules are in [`AGENTS.md`](../AGENTS.md), especially rules 5–7. Known bugs, flagged below with **Known issue**, are listed in [`reviews/2026-11-12-adversarial-review.md`](reviews/2026-11-12-adversarial-review.md) §2.5, §2.6 and §3.
 
 ## Targets
 

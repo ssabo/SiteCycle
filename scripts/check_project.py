@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PBXPROJ = os.path.join(ROOT, "SiteCycle.xcodeproj", "project.pbxproj")
 
 # Files deliberately compiled into more than one target. Update this when a file
-# gains or loses a target membership (and CLAUDE.md's target table with it).
+# gains or loses a target membership (and AGENTS.md's target table with it).
 SHARED_SOURCES = {
     "SiteCycle/Connectivity/WatchAppState.swift": {
         "SiteCycle", "SiteCycleWatch", "SiteCycleWatchWidgets", "SiteCycleWidgets",
@@ -244,7 +244,7 @@ def main():
             elif expected is None and outside:
                 errors.append(
                     f"{path}: compiled by {sorted(outside)} outside its folder's target; "
-                    f"if intended, add it to SHARED_SOURCES in this script and CLAUDE.md"
+                    f"if intended, add it to SHARED_SOURCES in this script and AGENTS.md"
                 )
 
     if "--next-ids" in sys.argv:

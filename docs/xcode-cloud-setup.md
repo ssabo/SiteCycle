@@ -115,7 +115,7 @@ xcodebuild test -scheme SiteCycle -project SiteCycle.xcodeproj \
 
 (swap `-testPlan SiteCycleUITests` to check the UI-tests scope instead)
 
-Parity is confirmed and `ci.yml`, `ui-tests.yml`, and `testflight.yml` are disabled (not removed — see the note at the top of this doc; `CLAUDE.md`'s "Layout" section tells agents to ignore them).
+Parity is confirmed and `ci.yml`, `ui-tests.yml`, and `testflight.yml` are disabled (not removed — see the note at the top of this doc; `AGENTS.md`'s "Layout" section tells agents to ignore them).
 
 ## Not done yet
 

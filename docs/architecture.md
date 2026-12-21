@@ -1,6 +1,6 @@
 # Architecture
 
-This doc explains how the iOS app's pieces fit and *why* they behave the way they do. Rules agents must follow are in [`CLAUDE.md`](../CLAUDE.md). The watch, connectivity and widgets are in [`watch-and-widgets.md`](watch-and-widgets.md). Known bugs are listed in [`reviews/2026-11-12-adversarial-review.md`](reviews/2026-11-12-adversarial-review.md) and flagged below with **Known issue**.
+This doc explains how the iOS app's pieces fit and *why* they behave the way they do. Rules agents must follow are in [`AGENTS.md`](../AGENTS.md). The watch, connectivity and widgets are in [`watch-and-widgets.md`](watch-and-widgets.md). Known bugs are listed in [`reviews/2026-11-12-adversarial-review.md`](reviews/2026-11-12-adversarial-review.md) and flagged below with **Known issue**.
 
 Keep this doc factual. When the code changes how something below works, update it in the same PR.
 
@@ -17,7 +17,7 @@ Keep this doc factual. When the code changes how something below works, update i
   - Site changes go through `SiteChangeViewModel.logSiteChange`, used by both the UI and watch commands.
   - History edits go through `HistoryViewModel`.
   - `LocationConfigView` and `ProblemConfigView` write to the context directly.
-  - After a write, the caller must call `PhoneConnectivityManager.pushCurrentState()` (CLAUDE.md rule 7).
+  - After a write, the caller must call `PhoneConnectivityManager.pushCurrentState()` (AGENTS.md rule 7).
   - **Known issue:** nothing refreshes Views, the watch or widgets after a CloudKit import from another device.
 
 ## Data model (SwiftData, `SiteCycle/Models/`)
@@ -79,7 +79,7 @@ A reason a site was changed early.
 
 ## Launch sequence
 
-`SiteCycleApp.makeModelContainer()` tries CloudKit (`.automatic`) first and falls back to a local store (`.none`). The fallback exists for unsigned CI; see CLAUDE.md rule 2. The `-uiTestMode` launch argument forces an in-memory store with no CloudKit.
+`SiteCycleApp.makeModelContainer()` tries CloudKit (`.automatic`) first and falls back to a local store (`.none`). The fallback exists for unsigned CI; see AGENTS.md rule 2. The `-uiTestMode` launch argument forces an in-memory store with no CloudKit.
 
 The first time `ContentView` appears, `SiteCycleApp` calls `StoreMaintenanceCoordinator.start`, then `PhoneConnectivityManager.configure(modelContext:)` and `pushCurrentState()`. Later appearances don't re-run maintenance.
 
