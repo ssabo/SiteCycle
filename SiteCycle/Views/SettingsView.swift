@@ -197,9 +197,10 @@ struct SettingsView: View {
             Text("Home Screen Stat")
         } footer: {
             Text(
-                "Shown in the small circle next to the active site ring. "
+                "Site duration is shown in the right-hand circle next to the active site ring, "
+                + "and the median rotation time over the same window in the left-hand one. "
                 + "The 25th percentile is the duration 1 in 4 of your sites ended before, "
-                + "so a low value means sites are failing early. The active site is not counted."
+                + "so a low value means sites are failing early. The active site's duration is not counted."
             )
         }
     }

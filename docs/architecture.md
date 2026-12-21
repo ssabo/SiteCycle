@@ -211,7 +211,16 @@ The Statistics tab has a time-window picker: All / 9mo / 3mo / 1mo / 14d (`Stats
   - **Why not P10:** sites are changed every 1.5–3 days, so a 14-day window holds only about 5–9 sites, and P10 would collapse to the minimum.
   - **What it means:** P25 stays stable and reads as "1 in 4 sites ended before X".
   - It is omitted below 4 samples.
-- **Home badge:** Home shows a `QuickStatBadge` with the median or P25 (`"homeStatMetric"`) over a window (`"homeStatTimeWindow"`, default 1mo). `HomeViewModel.refreshQuickStat()` computes it with the same helpers, so it matches the Statistics tab.
+- **Home badges:** Home shows two `QuickStatBadge`s on the active-site ring, both over the same window (`"homeStatTimeWindow"`, default 1mo). The right one is the median or P25 duration (`"homeStatMetric"`); the left one is the median rotation time. `HomeViewModel.refreshQuickStat()` computes both with the same helpers, so they match the Statistics tab.
+
+### Rotation time
+
+"Median Rotation Time" in Overall answers "how long until I come back to the same site?". `RotationTime` computes it.
+
+- **A gap** runs from one selection of a location (`startTime`) to the next selection of that same location, so it includes the time the site was worn as well as its rest.
+- **Time window:** a gap counts when its later selection started in the window; the earlier one may be before it.
+- **The active site counts,** since its selection is a real return to that location. A location not yet reused adds nothing, because its current rest hasn't ended.
+- **No anomaly filtering,** and only enabled locations, like the other Overall stats. It's shown in days.
 
 ### Duration trend
 
