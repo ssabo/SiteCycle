@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct HistoryEditView: View {
+    @State private var saveFailed = false
     @Environment(\.dismiss) private var dismiss
     @Environment(PhoneConnectivityManager.self) private var connectivityManager
 
@@ -83,6 +84,7 @@ struct HistoryEditView: View {
                     .accessibilityIdentifier("historyEdit.note")
             }
         }
+        .saveFailureAlert(isPresented: $saveFailed)
         .navigationTitle("Edit Entry")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -94,7 +96,10 @@ struct HistoryEditView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    saveChanges()
+                    guard saveChanges() else {
+                        saveFailed = true
+                        return
+                    }
                     connectivityManager.pushCurrentState()
                     dismiss()
                 }
@@ -121,9 +126,7 @@ struct HistoryEditView: View {
         viewModel.keepsActiveSiteNewest(entry, startTime: startTime, isActive: !hasEndTime)
     }
 
-    private func saveChanges() {
-        viewModel.setProblems(entry, problems: problems)
-
+    private func saveChanges() -> Bool {
         let newLocation = selectedLocation?.id != entry.location?.id ? selectedLocation : nil
         let newStart = abs(startTime.timeIntervalSince(entry.startTime)) > 1 ? startTime : nil
         let newNote = note != (entry.note ?? "") ? note : nil
@@ -131,22 +134,24 @@ struct HistoryEditView: View {
         if hasEndTime {
             let newEnd = entry.endTime == nil || abs(endTime.timeIntervalSince(entry.endTime ?? Date())) > 1
                 ? endTime : nil
-            viewModel.updateEntry(
+            return viewModel.updateEntry(
                 entry,
                 location: newLocation,
                 startTime: newStart,
                 endTime: newEnd,
-                note: newNote
+                note: newNote,
+                problems: problems
             )
         } else if entry.endTime != nil {
-            viewModel.reopen(entry, location: newLocation, startTime: newStart, note: newNote)
+            return viewModel.reopen(entry, location: newLocation, startTime: newStart, note: newNote, problems: problems)
         } else {
-            viewModel.updateEntry(
+            return viewModel.updateEntry(
                 entry,
                 location: newLocation,
                 startTime: newStart,
                 endTime: nil,
-                note: newNote
+                note: newNote,
+                problems: problems
             )
         }
     }

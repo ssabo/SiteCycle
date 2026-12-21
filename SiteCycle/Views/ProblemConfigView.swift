@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct ProblemConfigView: View {
+    @State private var saveFailed = false
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \SiteProblem.sortOrder) private var allProblems: [SiteProblem]
     @State private var showingAddSheet = false
@@ -32,6 +33,7 @@ struct ProblemConfigView: View {
             }
             .accessibilityIdentifier("problemConfig.addCustomProblem")
         }
+        .saveFailureAlert(isPresented: $saveFailed)
         .navigationTitle("Manage Problems")
         .toolbar {
             EditButton()
@@ -44,39 +46,46 @@ struct ProblemConfigView: View {
         }
     }
 
-    private func addCustomProblem(name: String, emoji: String) {
-        let maxSortOrder = allProblems.map(\.sortOrder).max() ?? -1
-        modelContext.insert(SiteProblem(
-            name: name,
-            emoji: emoji,
-            isCustom: true,
-            sortOrder: maxSortOrder + 1
-        ))
-        try? modelContext.save()
+    private func addCustomProblem(name: String, emoji: String) -> Bool {
+        modelContext.saveEdit {
+            let maxSortOrder = allProblems.map(\.sortOrder).max() ?? -1
+            modelContext.insert(SiteProblem(
+                name: name,
+                emoji: emoji,
+                isCustom: true,
+                sortOrder: maxSortOrder + 1
+            ))
+        }
     }
 
     /// Same rule as locations: custom problems with history are disabled
     /// rather than deleted so past entries keep their reason.
     private func deleteProblems(at offsets: IndexSet) {
-        for index in offsets {
-            let problem = allProblems[index]
-            guard problem.isCustom else { continue }
-            if problem.safeEntries.isEmpty {
-                modelContext.delete(problem)
-            } else {
-                problem.isEnabled = false
+        if !modelContext.saveEdit({
+            for index in offsets {
+                let problem = allProblems[index]
+                guard problem.isCustom else { continue }
+                if problem.safeEntries.isEmpty {
+                    modelContext.delete(problem)
+                } else {
+                    problem.isEnabled = false
+                }
             }
+        }) {
+            saveFailed = true
         }
-        try? modelContext.save()
     }
 
     private func moveProblems(from source: IndexSet, to destination: Int) {
-        var ordered = allProblems
-        ordered.move(fromOffsets: source, toOffset: destination)
-        for (index, problem) in ordered.enumerated() {
-            problem.sortOrder = index
+        if !modelContext.saveEdit({
+            var ordered = allProblems
+            ordered.move(fromOffsets: source, toOffset: destination)
+            for (index, problem) in ordered.enumerated() {
+                problem.sortOrder = index
+            }
+        }) {
+            saveFailed = true
         }
-        try? modelContext.save()
     }
 }
 
@@ -137,6 +146,7 @@ private struct ProblemFields: View {
 // MARK: - Edit
 
 private struct EditProblemView: View {
+    @State private var saveFailed = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -196,15 +206,20 @@ private struct EditProblemView: View {
                 }
             }
         }
+        .saveFailureAlert(isPresented: $saveFailed)
         .navigationTitle("Edit Problem")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    problem.name = trimmedName
-                    problem.emoji = emoji
-                    problem.isEnabled = isEnabled
-                    try? modelContext.save()
+                    if !modelContext.saveEdit({
+                        problem.name = trimmedName
+                        problem.emoji = emoji
+                        problem.isEnabled = isEnabled
+                    }) {
+                        saveFailed = true
+                        return
+                    }
                     dismiss()
                 }
                 .disabled(nameError != nil)
@@ -217,11 +232,12 @@ private struct EditProblemView: View {
 // MARK: - Add
 
 private struct AddProblemSheet: View {
+    @State private var saveFailed = false
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var emoji = ""
     let allProblems: [SiteProblem]
-    let onSave: (_ name: String, _ emoji: String) -> Void
+    let onSave: (_ name: String, _ emoji: String) -> Bool
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespaces)
@@ -245,6 +261,7 @@ private struct AddProblemSheet: View {
                     }
                 }
             }
+            .saveFailureAlert(isPresented: $saveFailed)
             .navigationTitle("Add Custom Problem")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -254,7 +271,10 @@ private struct AddProblemSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        onSave(trimmedName, emoji)
+                        guard onSave(trimmedName, emoji) else {
+                            saveFailed = true
+                            return
+                        }
                         dismiss()
                     }
                     .disabled(nameError != nil)

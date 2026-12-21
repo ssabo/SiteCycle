@@ -11,6 +11,7 @@ final class PhoneConnectivityManager: NSObject {
     private var modelContext: ModelContext?
 
     var isReachable = false
+    var watchSaveFailed = false
     var lastWatchCommandDate: Date?
 
     func configure(modelContext: ModelContext) {
@@ -102,7 +103,10 @@ final class PhoneConnectivityManager: NSObject {
         guard let location = try? modelContext.fetch(descriptor).first else { return }
 
         let viewModel = SiteChangeViewModel(modelContext: modelContext)
-        viewModel.logSiteChange(location: location, note: nil)
+        guard viewModel.logSiteChange(location: location, note: nil) else {
+            watchSaveFailed = true
+            return
+        }
 
         pushCurrentState()
         lastWatchCommandDate = Date()

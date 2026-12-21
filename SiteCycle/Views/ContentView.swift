@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(PhoneConnectivityManager.self) private var connectivityManager
     let isCloudKitEnabled: Bool
     @State private var syncViewModel: CloudKitSyncViewModel
 
@@ -10,6 +11,7 @@ struct ContentView: View {
     }
 
     var body: some View {
+        @Bindable var connectivity = connectivityManager
         TabView {
             NavigationStack {
                 HomeView()
@@ -40,6 +42,11 @@ struct ContentView: View {
             .tabItem {
                 Label("Statistics", systemImage: "chart.bar")
             }
+        }
+        .alert("Couldn’t Save Watch Change", isPresented: $connectivity.watchSaveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The site change from your Apple Watch wasn’t saved. Log it again on your iPhone.")
         }
         .alert(
             syncViewModel.state.alertTitle,

@@ -13,6 +13,7 @@ struct SiteChangeConfirmation {
 }
 
 struct SiteChangeConfirmationSheet: View {
+    @State private var saveFailed = false
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \SiteProblem.sortOrder) private var allProblems: [SiteProblem]
     @AppStorage("targetDurationHours") private var targetDurationHours: Int = 72
@@ -21,7 +22,7 @@ struct SiteChangeConfirmationSheet: View {
 
     let targetLocation: Location
     let previousEntry: SiteChangeEntry?
-    typealias ConfirmHandler = (SiteChangeConfirmation) -> Void
+    typealias ConfirmHandler = (SiteChangeConfirmation) -> Bool
 
     let onConfirm: ConfirmHandler
 
@@ -74,6 +75,7 @@ struct SiteChangeConfirmationSheet: View {
                         .lineLimit(3...6)
                 }
             }
+            .saveFailureAlert(isPresented: $saveFailed)
             .navigationTitle("Confirm Site Change")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -85,13 +87,17 @@ struct SiteChangeConfirmationSheet: View {
                     Button("Confirm") {
                         guard !isSubmitting else { return }
                         isSubmitting = true
-                        onConfirm(SiteChangeConfirmation(
+                        guard onConfirm(SiteChangeConfirmation(
                             newNote: newNote,
                             previousNote: previousNoteUpdate,
                             previousProblems: previousProblemsUpdate,
                             previousEntry: previousEntry,
                             changeTime: isCustomTime ? changeTime : nil
-                        ))
+                        )) else {
+                            isSubmitting = false
+                            saveFailed = true
+                            return
+                        }
                         dismiss()
                     }
                     .disabled(isSubmitting)
@@ -203,5 +209,15 @@ struct SiteChangeConfirmationSheet: View {
     /// the previous entry would give it a negative duration.
     private var earliestChangeTime: Date {
         previousEntry?.startTime ?? .distantPast
+    }
+}
+
+extension View {
+    func saveFailureAlert(isPresented: Binding<Bool>) -> some View {
+        alert("Couldn’t Save Changes", isPresented: isPresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your changes weren’t saved. Please try again.")
+        }
     }
 }
