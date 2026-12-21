@@ -27,6 +27,8 @@ Where to look:
 
 **CI is Xcode Cloud** (see [`docs/xcode-cloud-setup.md`](docs/xcode-cloud-setup.md)), plus SwiftLint in `.github/workflows/lint.yml`.
 
+**Claude PR review** runs on opening a PR (including drafts), marking it ready for review, or mentioning `@claude` in a new PR conversation comment, inline comment or submitted review. Set `ANTHROPIC_API_KEY` in GitHub Actions secrets. The workflow uses the built-in GitHub token for feedback. Fork PR runs do not receive the API key.
+
 Ignore these files; they describe the disabled GitHub Actions setup and are stale:
 
 - `CI.md`
