@@ -39,7 +39,7 @@ struct CSVImporter {
 
     enum ImportError: LocalizedError, CustomNSError {
         /// `underlying` is the error from reading the file. Alerts show its
-        /// domain and code rather than this wrapper's (CLAUDE.md rule 9).
+        /// domain and code rather than this wrapper's (AGENTS.md rule 9).
         case unreadableFile(underlying: any Error)
         case invalidHeader
         /// The file has no data rows, or none of them is valid.

@@ -10,7 +10,7 @@ private let insertionOrders: [[Int]] = [
 ]
 
 /// Dedup runs on each device before CloudKit has synced, so every device must
-/// keep the same copy (CLAUDE.md rule 3). These tests pin the keeper of each
+/// keep the same copy (AGENTS.md rule 3). These tests pin the keeper of each
 /// dedup function to the lowest `id`, whatever the insertion order.
 @MainActor
 struct DeduplicationTests {

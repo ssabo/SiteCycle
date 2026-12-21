@@ -78,7 +78,7 @@ func seedDefaultLocations(context: ModelContext) {
 /// the defaults before CloudKit syncs.
 ///
 /// The keeper must be the same on every device, or two devices deduplicating
-/// before syncing could each delete the copy the other kept (CLAUDE.md rule 3).
+/// before syncing could each delete the copy the other kept (AGENTS.md rule 3).
 /// So the keeper is the lowest `id`. Entry counts are not used, because entry
 /// links sync separately and can differ between devices meanwhile, and seeded
 /// copies all tie on `sortOrder`.
