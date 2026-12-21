@@ -119,6 +119,8 @@ final class StatisticsViewModel {
     private(set) var locationStats: [LocationStats] = []
     private(set) var overallMedianDuration: Double?
     private(set) var overallPercentileDuration: Double?
+    /// Median hours before a location is selected again (see `RotationTime`).
+    private(set) var overallMedianRotationHours: Double?
     private(set) var usageDistribution: [UsageDistributionItem] = []
     private(set) var problemSummary = ProblemSummary(siteCount: 0, problemSiteCount: 0, items: [])
     private(set) var durationTrend: [WeeklyDurationPoint] = []
@@ -141,6 +143,7 @@ final class StatisticsViewModel {
         let overall = Self.summarize(Self.completedDurations(of: allEntries, since: windowStart))
         overallMedianDuration = overall.median
         overallPercentileDuration = overall.percentile
+        overallMedianRotationHours = RotationTime.medianHours(of: locations, since: windowStart)
         problemSummary = Self.summarizeProblems(Self.entries(allEntries, since: windowStart))
         durationTrend = DurationTrend.weeklyPoints(entries: allEntries, since: windowStart, now: now)
 

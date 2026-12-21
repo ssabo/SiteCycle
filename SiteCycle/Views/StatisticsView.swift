@@ -110,42 +110,43 @@ private extension StatisticsView {
 
 private extension StatisticsView {
     func overallSection(_ vm: StatisticsViewModel) -> some View {
-        Section("Overall") {
-            HStack {
-                Text("Median Duration")
-                Spacer()
-                Text(vm.overallMedianDuration.map { formatHours($0) } ?? "–")
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
-                Text(StatisticsViewModel.percentileDisplayName)
-                Spacer()
-                Text(vm.overallPercentileDuration.map { formatHours($0) } ?? "–")
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
-                Text("Locations Tracked")
-                Spacer()
-                Text("\(vm.locationStats.count)")
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
-                Text(timeWindow == .allTime ? "Total Site Changes" : "Site Changes")
-                Spacer()
-                let total = vm.locationStats.reduce(0) { $0 + $1.totalUses }
-                Text("\(total)")
-                    .foregroundStyle(.secondary)
-            }
+        Section {
+            overallRow("Median Site Duration", value: vm.overallMedianDuration.map { formatHours($0) })
+            overallRow(
+                "\(StatisticsViewModel.percentileDisplayName) Site Duration",
+                value: vm.overallPercentileDuration.map { formatHours($0) }
+            )
+            overallRow("Median Rotation Time", value: vm.overallMedianRotationHours.map { formatDays($0) })
+                .accessibilityIdentifier("statistics.overall.medianRotation")
+            overallRow("Locations Tracked", value: "\(vm.locationStats.count)")
+            overallRow(
+                timeWindow == .allTime ? "Total Site Changes" : "Site Changes",
+                value: "\(vm.locationStats.reduce(0) { $0 + $1.totalUses })"
+            )
             let totalAnomalies = vm.locationStats.reduce(0) { $0 + $1.anomalyCount }
             if totalAnomalies > 0 {
-                HStack {
-                    Text("Anomalies excluded")
-                    Spacer()
-                    Text("\(totalAnomalies)")
-                        .foregroundStyle(.secondary)
-                }
+                overallRow("Anomalies excluded", value: "\(totalAnomalies)")
             }
+        } header: {
+            Text("Overall")
+        } footer: {
+            Text(
+                "Site duration is how long a site was worn before it was changed. "
+                + "1 in 4 sites ended before the 25th percentile, so a low value means sites are failing early. "
+                + "Rotation time is how long it takes to return to the same location."
+            )
         }
+    }
+
+    /// A label and a secondary value; nil shows "–".
+    func overallRow(_ label: String, value: String?) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value ?? "–")
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -359,6 +360,10 @@ private extension StatisticsView {
 
     func formatHours(_ hours: Double) -> String {
         String(format: "%.1fh", hours)
+    }
+
+    func formatDays(_ hours: Double) -> String {
+        String(format: "%.1f days", hours / 24)
     }
 }
 

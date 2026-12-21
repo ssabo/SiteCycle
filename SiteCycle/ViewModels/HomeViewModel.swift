@@ -14,6 +14,8 @@ final class HomeViewModel {
 
     /// Duration summary for the Home badge, over `quickStatWindow`.
     private(set) var quickStat: DurationSummary?
+    /// Median rotation time in hours for the second Home badge, over `quickStatWindow`.
+    private(set) var quickRotationHours: Double?
 
     var currentLocation: Location? { activeSiteEntry?.location }
     var startTime: Date? { activeSiteEntry?.startTime }
@@ -40,11 +42,12 @@ final class HomeViewModel {
     /// Uses the same inputs as the Statistics tab (enabled locations, anomaly
     /// filtering, active site skipped) so the numbers match.
     func refreshQuickStat(now: Date = Date()) {
-        let entries = StatisticsViewModel.fetchEnabledLocations(in: modelContext).flatMap(\.safeEntries)
+        let locations = StatisticsViewModel.fetchEnabledLocations(in: modelContext)
         let windowStart = quickStatWindow.startDate(relativeTo: now)
         quickStat = StatisticsViewModel.summarize(
-            StatisticsViewModel.completedDurations(of: entries, since: windowStart)
+            StatisticsViewModel.completedDurations(of: locations.flatMap(\.safeEntries), since: windowStart)
         )
+        quickRotationHours = RotationTime.medianHours(of: locations, since: windowStart)
     }
 
     func elapsedHours(at now: Date = Date()) -> Double {

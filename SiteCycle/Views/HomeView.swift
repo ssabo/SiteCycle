@@ -116,9 +116,13 @@ struct HomeView: View {
             VStack(spacing: 24) {
                 progressRing(elapsed: elapsed, fraction: fraction, color: color)
                     .frame(maxWidth: .infinity)
+                    .overlay(alignment: .topLeading) {
+                        QuickStatBadge.rotation(hours: viewModel.quickRotationHours, window: homeStatWindow)
+                            .padding(.leading, 16)
+                    }
                     .overlay(alignment: .topTrailing) {
-                        QuickStatBadge(
-                            value: viewModel.quickStat?.value(for: homeStatMetric),
+                        QuickStatBadge.duration(
+                            hours: viewModel.quickStat?.value(for: homeStatMetric),
                             metric: homeStatMetric,
                             window: homeStatWindow
                         )
@@ -304,20 +308,45 @@ struct HomeView: View {
     }
 }
 
-// MARK: - Quick Stat Badge
+// MARK: - Quick Stat Badges
 
-/// Small circular stat shown at the top-right of the active site ring.
+/// Small circular stat shown at the top corners of the active site ring:
+/// site duration on the right, rotation time on the left.
 private struct QuickStatBadge: View {
-    let value: Double?
-    let metric: HomeStatMetric
-    let window: StatsTimeWindow
+    let valueText: String
+    let caption: String
+    let accessibilityLabelText: String
+    let accessibilityValueText: String
+    let identifier: String
+
+    static func duration(hours: Double?, metric: HomeStatMetric, window: StatsTimeWindow) -> QuickStatBadge {
+        QuickStatBadge(
+            valueText: hours.map { String(format: "%.0fh", $0) } ?? "–",
+            caption: "\(metric.shortName) · \(window.shortName)",
+            accessibilityLabelText: "\(metric.displayName) site duration, \(window.displayName)",
+            accessibilityValueText: hours.map { String(format: "%.0f hours", $0) } ?? "Not enough data",
+            identifier: "home.quickStat"
+        )
+    }
+
+    static func rotation(hours: Double?, window: StatsTimeWindow) -> QuickStatBadge {
+        let days = hours.map { $0 / 24 }
+        return QuickStatBadge(
+            valueText: days.map { String(format: "%.0fd", $0) } ?? "–",
+            // The window is the same as the duration badge's, which shows it; repeating it here would not fit.
+            caption: "Rotation",
+            accessibilityLabelText: "Median rotation time, \(window.displayName)",
+            accessibilityValueText: days.map { String(format: "%.0f days", $0) } ?? "Not enough data",
+            identifier: "home.quickRotation"
+        )
+    }
 
     var body: some View {
         VStack(spacing: 1) {
-            Text(value.map { String(format: "%.0fh", $0) } ?? "–")
+            Text(valueText)
                 .font(.system(.subheadline, design: .rounded))
                 .fontWeight(.semibold)
-            Text("\(metric.shortName) · \(window.shortName)")
+            Text(caption)
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(.secondary)
         }
@@ -328,9 +357,9 @@ private struct QuickStatBadge: View {
         .background(Circle().fill(Color(.secondarySystemGroupedBackground)))
         .overlay(Circle().stroke(Color.gray.opacity(0.3), lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(metric.displayName) duration, \(window.displayName)")
-        .accessibilityValue(value.map { String(format: "%.0f hours", $0) } ?? "Not enough data")
-        .accessibilityIdentifier("home.quickStat")
+        .accessibilityLabel(accessibilityLabelText)
+        .accessibilityValue(accessibilityValueText)
+        .accessibilityIdentifier(identifier)
     }
 }
 
