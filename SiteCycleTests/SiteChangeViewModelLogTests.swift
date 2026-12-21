@@ -30,11 +30,11 @@ struct SiteChangeViewModelLogTests {
         let original = try #require(context.fetch(descriptor).first)
         location.sortOrder = 3
 
-        let saved = context.saveEdit(commit: { _ in throw SaveFailure() }) {
+        let saved = context.saveEdit(commit: { _ in throw SaveFailure() }, {
             original.endTime = Date()
             original.note = "Changed"
             context.insert(SiteChangeEntry(startTime: Date(), note: "Retry", location: location))
-        }
+        })
 
         #expect(!saved)
         #expect(!context.hasChanges)
