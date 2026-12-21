@@ -27,6 +27,8 @@ Where to look:
 
 **CI is Xcode Cloud** (see [`docs/xcode-cloud-setup.md`](docs/xcode-cloud-setup.md)), plus SwiftLint in `.github/workflows/lint.yml`.
 
+See [Claude PR reviews](docs/xcode-cloud-setup.md#claude-pr-reviews) for setup and triggers.
+
 Ignore these files; they describe the disabled GitHub Actions setup and are stale:
 
 - `CI.md`

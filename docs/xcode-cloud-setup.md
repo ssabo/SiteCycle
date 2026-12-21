@@ -11,6 +11,17 @@ There are two Xcode Cloud workflows: **"CI"** (unit tests, the UI smoke test, wa
 | CI | `ci.yml` (build-and-test, build-watch, archive jobs), `ui-tests.yml` | Every PR to `main` |
 | TestFlight | `testflight.yml` | Manual (any branch/PR) + automatic on `main` changes |
 
+## Claude PR reviews
+
+Claude runs in GitHub Actions alongside Codex review. Both can comment on the same PR.
+
+1. Install the [Claude GitHub App](https://github.com/apps/claude) on SiteCycle. The workflows use GitHub OIDC to obtain an App token.
+2. Set an Actions secret named `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`). The API key takes precedence. With neither credential, the workflow logs a warning and skips Claude.
+
+[`claude-code-review.yml`](../.github/workflows/claude-code-review.yml) reviews same-repository PRs on opening (including drafts) and when marked ready. It updates a summary and can leave inline findings. Pushes alone do not trigger paid reviews.
+
+[`claude.yml`](../.github/workflows/claude.yml) handles new PR conversation comments, inline comments and submitted reviews. Use `@claude` for a fresh review or ask a specific question such as `@claude does this handle cancellation?`. Claude skips fork PRs and retains the action's default write-access check for callers.
+
 ## Prerequisites
 
 - The signed-in Apple ID must have the **Admin**, **App Manager**, or **Account Holder** role on the SiteCycle team (`G58SM6WLX7`) in App Store Connect.
